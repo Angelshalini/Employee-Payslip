@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Payroll - Edit Fixed</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #4e54c8;
+            --secondary: #8f94fb;
+            --sidebar-bg: #1a1c23;
+        }
+
+        body { font-family: 'Poppins', sans-serif; margin: 0; background: #f0f2f5; display: flex; height: 100vh; overflow: hidden; }
+
+        /* --- LOGIN --- */
+        #login-overlay { position: fixed; inset: 0; background: var(--primary); display: flex; justify-content: center; align-items: center; z-index: 5000; }
+        .login-card { background: white; padding: 40px; border-radius: 20px; width: 320px; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.2); }
+
+        /* --- DASHBOARD --- */
+        #dashboard { display: none; width: 100%; height: 100vh; flex-direction: row; }
+
+        .sidebar { 
+            width: 340px; background: var(--sidebar-bg); color: white; padding: 20px;
+            display: flex; flex-direction: column; box-shadow: 5px 0 15px rgba(0,0,0,0.1);
+        }
+
+        .sidebar-form { overflow-y: auto; flex: 1; padding-right: 5px; }
+        .sidebar-form::-webkit-scrollbar { width: 4px; }
+        .sidebar-form::-webkit-scrollbar-thumb { background: var(--secondary); border-radius: 10px; }
+
+        .input-box { margin-bottom: 12px; }
+        .input-box label { display: block; font-size: 10px; color: #a0aec0; text-transform: uppercase; margin-bottom: 4px; }
+        .input-box input { 
+            width: 100%; padding: 10px; background: #2d3748; border: 1px solid #4a5568; 
+            border-radius: 6px; color: white; outline: none; box-sizing: border-box;
+        }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; display: flex; flex-direction: column; background: #f7fafc; }
+        .top-bar { padding: 15px 30px; background: white; display: flex; justify-content: space-between; border-bottom: 1px solid #edf2f7; }
+
+        .table-container { padding: 25px; overflow-y: auto; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        th { color: #718096; text-align: left; padding: 10px; font-size: 13px; }
+        tbody tr { background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: 0.2s; }
+        td { padding: 12px; font-size: 14px; }
+        td:first-child { border-radius: 8px 0 0 8px; }
+        td:last-child { border-radius: 0 8px 8px 0; }
+
+        /* --- BUTTONS --- */
+        .btn { border: none; border-radius: 6px; cursor: pointer; font-weight: 600; padding: 8px 12px; transition: 0.3s; font-size: 12px; }
+        .btn-save { background: linear-gradient(to right, #4e54c8, #8f94fb); color: white; width: 100%; padding: 12px; margin-top: 10px; }
+        .btn-view { background: #ebf4ff; color: #3182ce; margin-right: 4px; }
+        .btn-edit { background: #fffaf0; color: #dd6b20; margin-right: 4px; }
+        .btn-delete { background: #fff5f5; color: #e53e3e; }
+
+        /* --- PAYSLIP MODAL --- */
+        #payslip-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; justify-content: center; padding: 20px; z-index: 6000; overflow-y: auto; }
+        .payslip-paper { 
+            background: white; width: 750px; padding: 50px; border-radius: 4px; position: relative;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4); border-top: 12px solid var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-overlay">
+        <div class="login-card">
+            <h2 style="color:var(--primary); margin:0">Vetri Admin</h2>
+            <p style="font-size:12px; color:#666">Payroll Management System</p>
+            <input type="text" id="user" placeholder="Username(Enter-admin)" style="width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:8px">
+            <input type="password" id="pass" placeholder="Password(Enter-1234)" style="width:100%; padding:12px; margin-bottom:20px; border:1px solid #ddd; border-radius:8px">
+            <button class="btn btn-save" onclick="login()">Access Dashboard</button>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <div class="sidebar">
+            <h3 style="color:var(--secondary); text-align:center">PAYROLL ENTRY</h3>
+            <div class="sidebar-form">
+                <input type="hidden" id="edit-id" value="-1">
+                <div class="input-box"><label>Employee Name</label><input type="text" id="i-name"></div>
+                <div class="input-box"><label>Designation</label><input type="text" id="i-desig"></div>
+                <div class="input-box"><label>Emp ID</label><input type="text" id="i-eid"></div>
+                <div class="input-box"><label>Month/Year</label><input type="text" id="i-period"></div>
+
+                <div style="display:flex; gap:8px">
+                    <div class="input-box"><label>Basic (₹)</label><input type="number" id="i-basic"></div>
+                    <div class="input-box"><label>HRA (₹)</label><input type="number" id="i-hra"></div>
+                </div>
+                <div style="display:flex; gap:8px">
+                    <div class="input-box"><label>Medical (₹)</label><input type="number" id="i-med"></div>
+                    <div class="input-box"><label>Special (₹)</label><input type="number" id="i-spec"></div>
+                </div>
+                <div style="display:flex; gap:8px">
+                    <div class="input-box"><label>EPF (₹)</label><input type="number" id="i-epf"></div>
+                    <div class="input-box"><label>TDS (₹)</label><input type="number" id="i-tds"></div>
+                </div>
+
+                <button class="btn btn-save" id="save-btn" onclick="saveData()">SAVE RECORD</button>
+                <button class="btn" style="width:100%; margin-top:8px; background:#4a5568; color:white;" onclick="reset()">Clear Form</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="top-bar">
+                <h3 style="margin:0; color:#2d3748">Management History</h3>
+                <button class="btn btn-delete" onclick="location.reload()">Logout</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>Employee</th><th>Designation</th><th>Net Pay</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="payslip-modal">
+        <div style="display:flex; flex-direction:column; align-items:center;">
+            <div style="margin-bottom:15px">
+                <button class="btn" style="background:white" onclick="closeModal()">Close</button>
+                <button class="btn btn-save" onclick="download()">Download PDF</button>
+            </div>
+            <div class="payslip-paper" id="print-area">
+                <div style="display:flex; justify-content:space-between; align-items:center">
+                    <div>
+                        <h2 style="color:var(--primary); margin:0">Vetri Technology Solutions</h2>
+                        <p style="font-size:12px; color:#666">Monthly Salary Statement</p>
+                    </div>
+                    <div style="background:var(--primary); color:white; padding:15px; border-radius:10px; text-align:center">
+                        <small>TOTAL NET PAY</small>
+                        <h2 id="o-net" style="margin:0">₹0</h2>
+                    </div>
+                </div>
+                <hr style="margin:30px 0; border:0; border-top:1px solid #eee">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; font-size:14px; margin-bottom:30px">
+                    <span><b>Name:</b> <span id="o-name"></span></span>
+                    <span><b>Designation:</b> <span id="o-desig"></span></span>
+                    <span><b>Emp ID:</b> <span id="o-eid"></span></span>
+                    <span><b>Period:</b> <span id="o-period"></span></span>
+                </div>
+                <table style="width:100%; border:1px solid #f1f1f1; text-align:left; font-size:13px">
+                    <tr style="background:#f8f9fa"><th style="padding:10px">Earnings</th><th>Amount</th><th>Deductions</th><th>Amount</th></tr>
+                    <tr><td style="padding:10px">Basic</td><td id="o-basic"></td><td>EPF</td><td id="o-epf"></td></tr>
+                    <tr><td style="padding:10px">HRA</td><td id="o-hra"></td><td>TDS (Tax)</td><td id="o-tds"></td></tr>
+                    <tr><td style="padding:10px">Allowances</td><td id="o-allow"></td><td>-</td><td>-</td></tr>
+                    <tr style="font-weight:bold; background:#f4f7f6">
+                        <td style="padding:10px">Gross Total</td><td id="o-gross"></td><td>Total Ded.</td><td id="o-ded"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('final_payroll_db')) || [];
+
+        function login() {
+            if(document.getElementById('user').value==='admin' && document.getElementById('pass').value==='1234') {
+                document.getElementById('login-overlay').style.display='none';
+                document.getElementById('dashboard').style.display='flex';
+                render();
+            } else { alert("Wrong credentials!"); }
+        }
+
+        function saveData() {
+            const row = {
+                name: document.getElementById('i-name').value,
+                desig: document.getElementById('i-desig').value,
+                eid: document.getElementById('i-eid').value,
+                period: document.getElementById('i-period').value,
+                basic: parseFloat(document.getElementById('i-basic').value) || 0,
+                hra: parseFloat(document.getElementById('i-hra').value) || 0,
+                med: parseFloat(document.getElementById('i-med').value) || 0,
+                spec: parseFloat(document.getElementById('i-spec').value) || 0,
+                epf: parseFloat(document.getElementById('i-epf').value) || 0,
+                tds: parseFloat(document.getElementById('i-tds').value) || 0
+            };
+
+            if(!row.name || !row.eid) return alert("Fill Name and ID!");
+
+            const editId = document.getElementById('edit-id').value;
+            if(editId == "-1") {
+                db.push(row);
+            } else {
+                db[editId] = row;
+            }
+
+            localStorage.setItem('final_payroll_db', JSON.stringify(db));
+            reset();
+            render();
+        }
+
+        function render() {
+            const body = document.getElementById('table-body');
+            body.innerHTML = '';
+            db.forEach((item, index) => {
+                const net = (item.basic + item.hra + item.med + item.spec) - (item.epf + item.tds);
+                body.innerHTML += `<tr>
+                    <td>${item.eid}</td><td><b>${item.name}</b></td><td>${item.desig}</td>
+                    <td style="color:var(--primary); font-weight:bold">₹${net.toLocaleString('en-IN')}</td>
+                    <td>
+                        <button class="btn btn-view" onclick="view(${index})">View</button>
+                        <button class="btn btn-edit" onclick="editRecord(${index})">Edit</button>
+                        <button class="btn btn-delete" onclick="del(${index})">Del</button>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        // --- EDIT LOGIC ---
+        function editRecord(index) {
+            const r = db[index];
+            document.getElementById('i-name').value = r.name;
+            document.getElementById('i-desig').value = r.desig;
+            document.getElementById('i-eid').value = r.eid;
+            document.getElementById('i-period').value = r.period;
+            document.getElementById('i-basic').value = r.basic;
+            document.getElementById('i-hra').value = r.hra;
+            document.getElementById('i-med').value = r.med;
+            document.getElementById('i-spec').value = r.spec;
+            document.getElementById('i-epf').value = r.epf;
+            document.getElementById('i-tds').value = r.tds;
+            
+            document.getElementById('edit-id').value = index;
+            document.getElementById('save-btn').innerText = "UPDATE DATA";
+            document.getElementById('save-btn').style.background = "orange";
+        }
+
+        function view(index) {
+            const r = db[index];
+            const gross = r.basic + r.hra + r.med + r.spec;
+            const ded = r.epf + r.tds;
+            document.getElementById('o-name').innerText = r.name;
+            document.getElementById('o-desig').innerText = r.desig;
+            document.getElementById('o-eid').innerText = r.eid;
+            document.getElementById('o-period').innerText = r.period;
+            document.getElementById('o-basic').innerText = r.basic.toLocaleString('en-IN');
+            document.getElementById('o-hra').innerText = r.hra.toLocaleString('en-IN');
+            document.getElementById('o-epf').innerText = r.epf.toLocaleString('en-IN');
+            document.getElementById('o-tds').innerText = r.tds.toLocaleString('en-IN');
+            document.getElementById('o-allow').innerText = (r.med + r.spec).toLocaleString('en-IN');
+            document.getElementById('o-gross').innerText = gross.toLocaleString('en-IN');
+            document.getElementById('o-ded').innerText = ded.toLocaleString('en-IN');
+            document.getElementById('o-net').innerText = "₹" + (gross - ded).toLocaleString('en-IN');
+            document.getElementById('payslip-modal').style.display = 'flex';
+        }
+
+        function del(i) { if(confirm("Sure?")) { db.splice(i, 1); localStorage.setItem('final_payroll_db', JSON.stringify(db)); render(); } }
+        function reset() { 
+            document.querySelectorAll('input').forEach(i => i.value=''); 
+            document.getElementById('edit-id').value="-1"; 
+            document.getElementById('save-btn').innerText = "SAVE RECORD";
+            document.getElementById('save-btn').style.background = "linear-gradient(to right, #4e54c8, #8f94fb)";
+        }
+        function closeModal() { document.getElementById('payslip-modal').style.display='none'; }
+        function download() { html2pdf().from(document.getElementById('print-area')).save(); }
+    </script>
+</body>
+</html>
